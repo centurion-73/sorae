@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="기기수리관리">
+    <title>소래고 스마트기기 불편사항 관리 사이트</title>
+    
+    <!-- 동적 PWA Manifest 및 아이콘 설정 (단일 파일 앱화 지원) -->
+    <link id="manifest-placeholder" rel="manifest">
+    <link id="apple-icon-placeholder" rel="apple-touch-icon">
+
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard 폰트 -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Lucide Icons 로드 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .transition-all-200 {
+            transition: all 0.2s ease-in-out;
+        }
+        /* 모바일 앱 하단 탭바 여백 확보 */
+        @media (max-width: 1023px) {
+            body { padding-bottom: 76px; }
+        }
+        /* 인쇄(행정실 보고용) 전용 스타일 */
+        @media print {
+            header, nav, #section-form, .no-print { display: none !important; }
+            #section-list { grid-column: span 12 / span 12 !important; width: 100% !important; }
+            body { background: white !important; padding: 0 !important; }
+            .print-header { display: block !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col select-none sm:select-auto">
+
+    <!-- 인쇄 시에만 보이는 상단 문서 제목 -->
+    <div class="print-header hidden mb-6 border-b-2 border-slate-800 pb-4">
+        <h1 class="text-2xl font-bold text-slate-900">학교 스마트기기 불편사항 및 수리 현황 대장</h1>
+        <p id="print-date-info" class="text-sm text-slate-600 mt-1"></p>
+    </div>
+
+    <!-- 상단 앱 헤더 영역 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+                    <i data-lucide="laptop" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-xl font-bold text-slate-900 tracking-tight">스마트기기 수리관리</h1>
+                        <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            실시간 공유중
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">교직원용 태블릿·노트북 불편사항 실시간 공유 및 수리현황</p>
+                </div>
+            </div>
+
+            <!-- 우측 앱 설치 및 데이터 관리 버튼 그룹 -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <!-- PWA 앱 설치 버튼 -->
+                <button id="install-app-btn" onclick="handleInstallClick()" class="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-xs transition-all-200">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span>앱 설치/배포</span>
+                </button>
+
+                <!-- 인쇄 / PDF 저장 -->
+                <button onclick="printReport()" class="flex items-center gap-1.5 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all-200" title="수리대장 인쇄/PDF">
+                    <i data-lucide="printer" class="w-4 h-4 text-slate-700"></i>
+                    <span class="hidden lg:inline">인쇄</span>
+                </button>
+
+                <!-- 엑셀(CSV) 내보내기 -->
+                <button onclick="exportToCSV()" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all-200" title="엑셀(CSV) 저장">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                    <span class="hidden md:inline">엑셀 저장</span>
+                </button>
+
+                <!-- 데이터 백업/공유 버튼 -->
+                <button onclick="openDataModal()" class="p-2 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all-200" title="데이터 백업 및 초기화">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6">
+
+        <!-- 1. 수리 현황 요약 대시보드 (직관적 확인 + 완료율 프로그레스) -->
+        <section class="space-y-3 no-print">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div id="card-all" onclick="setFilter('all')" class="stat-card cursor-pointer bg-white p-4 sm:p-5 rounded-2xl border-2 border-indigo-500 shadow-xs transition-all-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-slate-500">전체 접수</p>
+                        <p id="stat-total" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-slate-100 flex items-center justify-center text-slate-600">
+                        <i data-lucide="clipboard-list" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                </div>
+
+                <div id="card-pending" onclick="setFilter('pending')" class="stat-card cursor-pointer bg-white p-4 sm:p-5 rounded-2xl border-2 border-transparent hover:border-rose-300 shadow-xs transition-all-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-rose-600">접수 대기 (미수리)</p>
+                        <p id="stat-pending" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-rose-50 flex items-center justify-center text-rose-600">
+                        <i data-lucide="alert-circle" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                </div>
+
+                <div id="card-in_progress" onclick="setFilter('in_progress')" class="stat-card cursor-pointer bg-white p-4 sm:p-5 rounded-2xl border-2 border-transparent hover:border-amber-300 shadow-xs transition-all-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-amber-600">수리 진행중</p>
+                        <p id="stat-progress" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-50 flex items-center justify-center text-amber-600">
+                        <i data-lucide="wrench" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                </div>
+
+                <div id="card-completed" onclick="setFilter('completed')" class="stat-card cursor-pointer bg-white p-4 sm:p-5 rounded-2xl border-2 border-transparent hover:border-emerald-300 shadow-xs transition-all-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs sm:text-sm font-medium text-emerald-600">수리 완료</p>
+                        <p id="stat-completed" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-1">0</p>
+                    </div>
+                    <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600">
+                        <i data-lucide="check-circle-2" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 전체 수리 처리율 바 -->
+            <div class="bg-white px-4 py-2.5 rounded-xl border border-slate-200 flex items-center gap-3">
+                <span class="text-xs font-bold text-slate-600 shrink-0">전체 수리 완료율</span>
+                <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="completion-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="completion-rate" class="text-xs font-bold text-emerald-600 w-10 text-right">0%</span>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- 2. 불편사항 간편 등록 폼 -->
+            <section id="section-form" class="lg:col-span-4 no-print">
+                <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs sticky top-24">
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="pen-tool" class="w-5 h-5 text-indigo-600"></i>
+                            <h2 class="text-base sm:text-lg font-bold text-slate-800">불편사항 새로 기록하기</h2>
+                        </div>
+                        <button type="button" onclick="resetFormFields()" class="text-xs text-slate-400 hover:text-slate-600">초기화</button>
+                    </div>
+
+                    <form id="issue-form" class="space-y-4">
+                        <!-- 날짜 & 기기종류 -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="date" class="block text-xs font-semibold text-slate-600 mb-1">접수 날짜 *</label>
+                                <input type="date" id="date" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200">
+                            </div>
+                            <div>
+                                <label for="deviceType" class="block text-xs font-semibold text-slate-600 mb-1">기기 종류 *</label>
+                                <select id="deviceType" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200">
+                                    <option value="패드(태블릿)">패드 (태블릿)</option>
+                                    <option value="노트북">노트북</option>
+                                    <option value="전자칠판/기타">기타 기기</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 부서명 & 교사명 (자동 기억 지원) -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="department" class="block text-xs font-semibold text-slate-600 mb-1">부서 / 학년반 *</label>
+                                <input type="text" id="department" list="dept-history" placeholder="예: 3학년부, 2-1반" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200">
+                                <datalist id="dept-history"></datalist>
+                            </div>
+                            <div>
+                                <label for="teacherName" class="block text-xs font-semibold text-slate-600 mb-1">교사명 *</label>
+                                <input type="text" id="teacherName" list="teacher-history" placeholder="성함 입력" required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200">
+                                <datalist id="teacher-history"></datalist>
+                            </div>
+                        </div>
+
+                        <!-- 기기 번호 (선택) -->
+                        <div>
+                            <label for="deviceNumber" class="block text-xs font-semibold text-slate-600 mb-1">기기 관리번호 / 자산번호 <span class="text-slate-400 font-normal">(선택)</span></label>
+                            <input type="text" id="deviceNumber" placeholder="예: 패드-04번 또는 스티커 번호" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200">
+                        </div>
+
+                        <!-- 자주 겪는 증상 빠른 태그 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">자주 겪는 증상 빠른 입력</label>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button type="button" onclick="appendSymptom('충전 불량')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-lg transition-all-200">+ 충전 불량</button>
+                                <button type="button" onclick="appendSymptom('화면 터치 오류')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-lg transition-all-200">+ 터치 오류</button>
+                                <button type="button" onclick="appendSymptom('와이파이 끊김')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-lg transition-all-200">+ 와이파이 끊김</button>
+                                <button type="button" onclick="appendSymptom('전원 안 켜짐')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-lg transition-all-200">+ 전원 안 켜짐</button>
+                                <button type="button" onclick="appendSymptom('펜 인식 불량')" class="px-2 py-1 text-[11px] bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 rounded-lg transition-all-200">+ 펜 인식 불량</button>
+                            </div>
+                        </div>
+
+                        <!-- 불편 내용 -->
+                        <div>
+                            <label for="description" class="block text-xs font-semibold text-slate-600 mb-1">불편 및 고장 증상 *</label>
+                            <textarea id="description" rows="3" placeholder="불편하거나 고장 난 증상을 자세히 적어주세요." required class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all-200 resize-none"></textarea>
+                        </div>
+
+                        <!-- 초기 수리 여부 선택 -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">현재 수리 상태</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="status" value="pending" checked class="peer sr-only">
+                                    <div class="text-center py-2.5 px-1 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-rose-50 peer-checked:border-rose-500 peer-checked:text-rose-700 transition-all-200">
+                                        접수대기
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="status" value="in_progress" class="peer sr-only">
+                                    <div class="text-center py-2.5 px-1 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-amber-50 peer-checked:border-amber-500 peer-checked:text-amber-700 transition-all-200">
+                                        수리중
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="status" value="completed" class="peer sr-only">
+                                    <div class="text-center py-2.5 px-1 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-emerald-50 peer-checked:border-emerald-500 peer-checked:text-emerald-700 transition-all-200">
+                                        수리완료
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all-200 mt-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            불편사항 등록하기
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- 3. 접수 내역 목록 및 직관적 상태 관리 -->
+            <section id="section-list" class="lg:col-span-8 space-y-4">
+                
+                <!-- 필터 및 검색 바 -->
+                <div class="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3 no-print">
+                    <div class="flex flex-col sm:flex-row gap-3 justify-between items-center">
+                        <div class="flex p-1 bg-slate-100 rounded-xl w-full sm:w-auto overflow-x-auto">
+                            <button onclick="setFilter('all')" id="tab-all" class="filter-tab flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg bg-white text-slate-800 shadow-xs transition-all-200">전체</button>
+                            <button onclick="setFilter('pending')" id="tab-pending" class="filter-tab flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all-200">접수대기</button>
+                            <button onclick="setFilter('in_progress')" id="tab-in_progress" class="filter-tab flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all-200">수리중</button>
+                            <button onclick="setFilter('completed')" id="tab-completed" class="filter-tab flex-1 sm:flex-none px-3 py-1.5 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition-all-200">수리완료</button>
+                        </div>
+
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <select id="deviceFilter" onchange="renderIssues()" class="px-2.5 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="all">모든 기기</option>
+                                <option value="패드(태블릿)">패드만 보기</option>
+                                <option value="노트북">노트북만 보기</option>
+                                <option value="전자칠판/기타">기타 기기</option>
+                            </select>
+
+                            <div class="relative flex-1 sm:w-56">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input type="text" id="searchInput" oninput="renderIssues()" placeholder="부서, 교사명, 증상..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 안내 문구 및 정렬/일괄 액션 -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1 no-print">
+                    <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-3.5 h-3.5 text-indigo-500"></i>
+                        상태 버튼 클릭 시 <strong class="text-slate-700">수리여부</strong> 즉시 변경 · 수정 아이콘으로 조치내역 기록
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <select id="sortOrder" onchange="renderIssues()" class="text-xs text-slate-600 bg-transparent font-medium focus:outline-none cursor-pointer">
+                            <option value="newest">최신 접수순</option>
+                            <option value="oldest">오래된 순</option>
+                            <option value="urgent">미수리 우선순</option>
+                        </select>
+                        <span id="list-count" class="text-xs font-bold text-indigo-600">총 0건</span>
+                    </div>
+                </div>
+
+                <!-- 내역 카드 리스트 컨테이너 -->
+                <div id="issue-list" class="space-y-3"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- 모바일 전용 하단 네비게이션 바 -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around items-center h-16 px-2 shadow-lg no-print">
+        <button onclick="scrollToSection('section-form')" class="flex flex-col items-center justify-center w-full h-full text-indigo-600 font-semibold text-xs gap-1">
+            <i data-lucide="pen-square" class="w-5 h-5"></i>
+            <span>불편 기록하기</span>
+        </button>
+        <div class="w-px h-8 bg-slate-200"></div>
+        <button onclick="scrollToSection('section-list')" class="flex flex-col items-center justify-center w-full h-full text-slate-600 hover:text-indigo-600 font-semibold text-xs gap-1">
+            <i data-lucide="list-checks" class="w-5 h-5"></i>
+            <span>수리 현황목록</span>
+        </button>
+    </nav>
+
+    <!-- 내역 수정 및 수리 조치 메모 모달 -->
+    <div id="edit-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <i data-lucide="edit-3" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-900">접수 내용 수정 및 수리 조치 기록</h3>
+                </div>
+                <button onclick="closeModal('edit-modal')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="edit-form" class="space-y-3.5">
+                <input type="hidden" id="edit-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">접수 날짜</label>
+                        <input type="date" id="edit-date" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">기기 종류</label>
+                        <select id="edit-deviceType" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                            <option value="패드(태블릿)">패드 (태블릿)</option>
+                            <option value="노트북">노트북</option>
+                            <option value="전자칠판/기타">기타 기기</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">부서 / 학년반</label>
+                        <input type="text" id="edit-department" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">교사명</label>
+                        <input type="text" id="edit-teacherName" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">기기 관리번호</label>
+                    <input type="text" id="edit-deviceNumber" class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">불편 및 고장 증상</label>
+                    <textarea id="edit-description" rows="2" required class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl resize-none"></textarea>
+                </div>
+
+                <!-- 담당자 수리 조치 내역 메모 -->
+                <div class="p-3 bg-emerald-50/60 border border-emerald-200 rounded-2xl">
+                    <label class="block text-xs font-bold text-emerald-800 mb-1 flex items-center gap-1">
+                        <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+                        수리 조치 결과 및 담당자 메모 (선택)
+                    </label>
+                    <textarea id="edit-repairNote" rows="2" placeholder="예: 충전 케이블 교체 완료 / A/S 센터 입고 예정 (5/12)" class="w-full px-3 py-2 text-xs bg-white border border-emerald-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">수리 상태</label>
+                    <select id="edit-status" class="w-full px-3 py-2 text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl">
+                        <option value="pending">🔴 접수대기 (미수리)</option>
+                        <option value="in_progress">🟡 수리 진행중</option>
+                        <option value="completed">🟢 수리 완료</option>
+                    </select>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeModal('edit-modal')" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl">취소</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl">저장하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 앱 설치 및 배포 가이드 모달 -->
+    <div id="install-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2.5 bg-indigo-100 text-indigo-600 rounded-2xl">
+                        <i data-lucide="smartphone" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">교직원용 앱 설치 및 배포</h3>
+                        <p class="text-xs text-slate-500">별도 스토어 없이 기기에 바로 설치하세요</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('install-modal')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4 text-sm text-slate-600">
+                <div class="p-4 bg-indigo-50/70 border border-indigo-100 rounded-2xl space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i data-lucide="download-cloud" class="w-4 h-4 text-indigo-600"></i>
+                            1. 설치 파일(.html) 직접 내려받기
+                        </span>
+                        <span class="text-[10px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-full">추천</span>
+                    </div>
+                    <p class="text-xs text-indigo-800/80 leading-relaxed">
+                        이 앱 파일 자체를 다운로드하여 메신저(학교 쿨메신저, 카카오톡 등)로 선생님들께 배포하세요. 파일을 열기만 하면 인터넷 없이도 즉시 앱처럼 작동합니다.
+                    </p>
+                    <button onclick="downloadStandaloneApp()" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all-200">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        스마트기기_수리관리_앱.html 다운로드
+                    </button>
+                </div>
+
+                <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+                    <p class="font-bold text-slate-800 flex items-center gap-1.5">
+                        <i data-lucide="app-window" class="w-4 h-4 text-slate-600"></i>
+                        2. 스마트폰·패드 바탕화면에 앱으로 설치
+                    </p>
+                    <ul class="text-xs space-y-1.5 text-slate-600 list-disc pl-4">
+                        <li><strong>안드로이드(갤럭시):</strong> 크롬(Chrome) 우측 상단 <span class="font-semibold text-slate-800">[⋮] → [앱 설치]</span> 또는 [홈 화면에 추가] 선택</li>
+                        <li><strong>아이폰/아이패드:</strong> 사파리(Safari) 하단 <span class="font-semibold text-slate-800">[공유 버튼] → [홈 화면에 추가]</span> 선택</li>
+                        <li><strong>PC(크롬/엣지):</strong> 주소창 우측 끝 <span class="font-semibold text-slate-800">[앱 설치 아이콘]</span> 클릭</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button onclick="closeModal('install-modal')" class="w-full mt-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition-all-200">
+                닫기
+            </button>
+        </div>
+    </div>
+
+    <!-- 데이터 백업, 공유 및 초기화 모달 -->
+    <div id="data-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2.5 bg-emerald-100 text-emerald-600 rounded-2xl">
+                        <i data-lucide="database" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">데이터 백업·취합 및 관리</h3>
+                        <p class="text-xs text-slate-500">선생님 간 내역 취합 및 데이터 정리</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('data-modal')" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <p class="text-xs font-bold text-slate-800 mb-1">현재 기기의 데이터 파일로 저장 (백업)</p>
+                    <p class="text-xs text-slate-500 mb-3">현재 기록된 모든 내역을 전용 파일(.json)로 내보냅니다.</p>
+                    <button onclick="exportJSON()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        데이터 백업 파일 내보내기
+                    </button>
+                </div>
+
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+                    <p class="text-xs font-bold text-slate-800 mb-1">백업 파일 불러오기 (데이터 복원/병합)</p>
+                    <p class="text-xs text-slate-500 mb-3">전달받은 백업 파일(.json)을 선택하면 현재 목록에 자동으로 합쳐집니다.</p>
+                    <label class="w-full py-2.5 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-indigo-600"></i>
+                        백업 파일 선택하여 불러오기
+                        <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                </div>
+
+                <!-- 일괄 정리 도구 -->
+                <div class="p-4 bg-rose-50/60 rounded-2xl border border-rose-100 space-y-2">
+                    <p class="text-xs font-bold text-rose-800">데이터 일괄 정리</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="clearCompletedIssues()" class="py-2 px-3 bg-white border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-xl">
+                            수리완료 내역만 비우기
+                        </button>
+                        <button onclick="clearAllIssues()" class="py-2 px-3 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl">
+                            전체 데이터 초기화
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 삭제 확인 모달 -->
+    <div id="delete-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="p-2 bg-rose-50 rounded-full">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">기록 삭제 확인</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-6">선택하신 불편사항 접수 내역을 정말 삭제하시겠습니까?</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('delete-modal')" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all-200">취소</button>
+                <button id="confirm-delete-btn" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition-all-200">삭제하기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 알림 토스트 메시지 -->
+    <div id="toast" class="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto sm:right-6 transform translate-y-24 opacity-0 transition-all duration-300 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toast-message">처리되었습니다.</span>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, addDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 0. 실시간 클라우드 공유 데이터베이스 초기화
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'school-device-tracker';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let issues = [];
+        let currentFilter = 'all';
+        let deleteTargetId = null;
+
+        // ==========================================
+        // 1. PWA(앱 설치) 동적 매니페스트 및 아이콘 생성
+        // ==========================================
+        let deferredPrompt = null;
+
+        function setupPWA() {
+            const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#4f46e5"/><path d="M112 160h288v176H112z" fill="#ffffff" rx="16"/><path d="M80 352h352l24 32H56z" fill="#e0e7ff"/><circle cx="256" cy="248" r="36" fill="#4f46e5"/><path d="M244 248l10 10 18-18" stroke="#ffffff" stroke-width="8" fill="none" stroke-linecap="round"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
+            document.getElementById('apple-icon-placeholder').href = iconUrl;
+
+            const manifest = {
+                name: "학교 스마트기기 수리관리",
+                short_name: "기기수리관리",
+                description: "교직원용 태블릿 및 노트북 불편사항 기록/수리현황 앱",
+                start_url: window.location.href,
+                display: "standalone",
+                background_color: "#f8fafc",
+                theme_color: "#4f46e5",
+                icons: [{ src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            document.getElementById('manifest-placeholder').href = URL.createObjectURL(manifestBlob);
+        }
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        async function handleInstallClick() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('바탕화면에 앱이 설치되었습니다!');
+                }
+                deferredPrompt = null;
+            } else {
+                openModal('install-modal');
+            }
+        }
+
+        function downloadStandaloneApp() {
+            const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '스마트기기_수리관리_앱.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('설치 파일(스마트기기_수리관리_앱.html)이 다운로드되었습니다.');
+        }
+
+        // ==========================================
+        // 2. 핵심 데이터 및 실시간 동기화 관리
+        // ==========================================
+        function getIssuesCollection() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'device_issues');
+        }
+
+        function getIssueDoc(id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'device_issues', id);
+        }
+
+        async function initRealtimeSync() {
+            if (!firebaseConfig) {
+                updateSyncBadge(false);
+                return;
+            }
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+                updateSyncBadge(true);
+
+                // 실시간 리스너 연결 (다른 선생님이 입력/수정 시 즉시 자동 반영)
+                onSnapshot(getIssuesCollection(), (snapshot) => {
+                    issues = snapshot.docs.map(docSnap => ({
+                        id: docSnap.id,
+                        ...docSnap.data()
+                    }));
+                    updateAutocompleteLists();
+                    renderIssues();
+                }, (error) => {
+                    console.error("실시간 동기화 오류:", error);
+                    updateSyncBadge(false);
+                });
+            } catch (err) {
+                console.error("초기화 오류:", err);
+                updateSyncBadge(false);
+            }
+        }
+
+        function updateSyncBadge(isConnected) {
+            const badge = document.getElementById('sync-badge');
+            if (!badge) return;
+            if (isConnected) {
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>실시간 공유중`;
+            } else {
+                badge.className = "inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full";
+                badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>연결 대기중`;
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupPWA();
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            renderIssues();
+            lucide.createIcons();
+            initRealtimeSync();
+        });
+
+        // 입력된 내역을 바탕으로 부서/교사명 자동완성 목록 갱신
+        function updateAutocompleteLists() {
+            const depts = [...new Set(issues.map(i => i.department).filter(Boolean))];
+            const teachers = [...new Set(issues.map(i => i.teacherName).filter(Boolean))];
+
+            document.getElementById('dept-history').innerHTML = depts.map(d => `<option value="${escapeHTML(d)}">`).join('');
+            document.getElementById('teacher-history').innerHTML = teachers.map(t => `<option value="${escapeHTML(t)}">`).join('');
+        }
+
+        // 자주 겪는 증상 빠른 입력 태그
+        window.appendSymptom = function(text) {
+            const desc = document.getElementById('description');
+            if (desc.value.trim() === '') {
+                desc.value = text + ' 문제가 발생했습니다.';
+            } else if (!desc.value.includes(text)) {
+                desc.value = desc.value.trim() + ' / ' + text;
+            }
+            desc.focus();
+        };
+
+        window.resetFormFields = function() {
+            document.getElementById('date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('department').value = '';
+            document.getElementById('teacherName').value = '';
+            document.getElementById('deviceNumber').value = '';
+            document.getElementById('description').value = '';
+            document.querySelector('input[name="status"][value="pending"]').checked = true;
+            showToast('입력란이 초기화되었습니다.');
+        };
+
+        // 불편사항 등록 (실시간 클라우드 저장)
+        document.getElementById('issue-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || !db) {
+                showToast('서버와 연결 중입니다. 잠시 후 다시 시도해주세요.');
+                return;
+            }
+
+            const date = document.getElementById('date').value;
+            const deviceType = document.getElementById('deviceType').value;
+            const department = document.getElementById('department').value.trim();
+            const teacherName = document.getElementById('teacherName').value.trim();
+            const deviceNumber = document.getElementById('deviceNumber').value.trim();
+            const description = document.getElementById('description').value.trim();
+            const status = document.querySelector('input[name="status"]:checked').value;
+
+            if (!date || !department || !teacherName || !description) {
+                showToast('필수 항목을 모두 입력해주세요.');
+                return;
+            }
+
+            try {
+                await addDoc(getIssuesCollection(), {
+                    date,
+                    deviceType,
+                    department,
+                    teacherName,
+                    deviceNumber,
+                    description,
+                    repairNote: '',
+                    status,
+                    createdAt: Date.now()
+                });
+
+                document.getElementById('deviceNumber').value = '';
+                document.getElementById('description').value = '';
+                document.querySelector('input[name="status"][value="pending"]').checked = true;
+
+                showToast('불편사항이 등록되어 모든 선생님께 실시간 공유되었습니다.');
+                
+                if (window.innerWidth < 1024) {
+                    scrollToSection('section-list');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('등록 중 오류가 발생했습니다.');
+            }
+        });
+
+        // 원클릭 수리 상태 변경 (실시간 반영)
+        window.changeStatus = async function(id, newStatus) {
+            if (!currentUser || !db) return;
+            const target = issues.find(item => item.id === id);
+            if (target && target.status !== newStatus) {
+                try {
+                    await updateDoc(getIssueDoc(id), { status: newStatus });
+                    const labels = { pending: '접수대기', in_progress: '수리중', completed: '수리완료' };
+                    showToast(`수리 상태가 [${labels[newStatus]}](으)로 실시간 변경되었습니다.`);
+                } catch (err) {
+                    showToast('상태 변경 중 오류가 발생했습니다.');
+                }
+            }
+        };
+
+        // 수정 및 수리 조치 메모 모달 열기
+        window.openEditModal = function(id) {
+            const item = issues.find(i => i.id === id);
+            if (!item) return;
+
+            document.getElementById('edit-id').value = item.id;
+            document.getElementById('edit-date').value = item.date;
+            document.getElementById('edit-deviceType').value = item.deviceType;
+            document.getElementById('edit-department').value = item.department;
+            document.getElementById('edit-teacherName').value = item.teacherName;
+            document.getElementById('edit-deviceNumber').value = item.deviceNumber || '';
+            document.getElementById('edit-description').value = item.description;
+            document.getElementById('edit-repairNote').value = item.repairNote || '';
+            document.getElementById('edit-status').value = item.status;
+
+            openModal('edit-modal');
+        };
+
+        // 수정 내용 저장 (실시간 반영)
+        document.getElementById('edit-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || !db) return;
+            const id = document.getElementById('edit-id').value;
+            try {
+                await updateDoc(getIssueDoc(id), {
+                    date: document.getElementById('edit-date').value,
+                    deviceType: document.getElementById('edit-deviceType').value,
+                    department: document.getElementById('edit-department').value.trim(),
+                    teacherName: document.getElementById('edit-teacherName').value.trim(),
+                    deviceNumber: document.getElementById('edit-deviceNumber').value.trim(),
+                    description: document.getElementById('edit-description').value.trim(),
+                    repairNote: document.getElementById('edit-repairNote').value.trim(),
+                    status: document.getElementById('edit-status').value
+                });
+                closeModal('edit-modal');
+                showToast('수정 및 수리 조치 내역이 실시간 반영되었습니다.');
+            } catch (err) {
+                showToast('수정 저장 중 오류가 발생했습니다.');
+            }
+        });
+
+        window.setFilter = function(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-tab').forEach(tab => {
+                tab.classList.remove('bg-white', 'text-slate-800', 'shadow-xs');
+                tab.classList.add('text-slate-600');
+            });
+            const activeTab = document.getElementById(`tab-${filter}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-white', 'text-slate-800', 'shadow-xs');
+                activeTab.classList.remove('text-slate-600');
+            }
+
+            document.querySelectorAll('.stat-card').forEach(card => {
+                card.classList.remove('border-indigo-500', 'border-rose-500', 'border-amber-500', 'border-emerald-500');
+                card.classList.add('border-transparent');
+            });
+            const borderColors = {
+                all: 'border-indigo-500',
+                pending: 'border-rose-500',
+                in_progress: 'border-amber-500',
+                completed: 'border-emerald-500'
+            };
+            const activeCard = document.getElementById(`card-${filter}`);
+            if (activeCard) {
+                activeCard.classList.remove('border-transparent');
+                activeCard.classList.add(borderColors[filter]);
+            }
+
+            renderIssues();
+        };
+
+        function getStatusConfig(status) {
+            switch (status) {
+                case 'pending':
+                    return {
+                        label: '접수대기 (미수리)',
+                        badgeBg: 'bg-rose-100 text-rose-700 border-rose-200',
+                        dotColor: 'bg-rose-500',
+                        borderLeft: 'border-l-rose-500',
+                        cardBg: 'bg-white'
+                    };
+                case 'in_progress':
+                    return {
+                        label: '수리 진행중',
+                        badgeBg: 'bg-amber-100 text-amber-800 border-amber-200',
+                        dotColor: 'bg-amber-500',
+                        borderLeft: 'border-l-amber-500',
+                        cardBg: 'bg-white'
+                    };
+                case 'completed':
+                    return {
+                        label: '수리 완료',
+                        badgeBg: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                        dotColor: 'bg-emerald-500',
+                        borderLeft: 'border-l-emerald-500',
+                        cardBg: 'bg-slate-50/70'
+                    };
+                default:
+                    return {
+                        label: '접수대기',
+                        badgeBg: 'bg-slate-100 text-slate-700 border-slate-200',
+                        dotColor: 'bg-slate-500',
+                        borderLeft: 'border-l-slate-400',
+                        cardBg: 'bg-white'
+                    };
+            }
+        }
+
+        function renderIssues() {
+            const totalCount = issues.length;
+            const pendingCount = issues.filter(i => i.status === 'pending').length;
+            const progressCount = issues.filter(i => i.status === 'in_progress').length;
+            const completedCount = issues.filter(i => i.status === 'completed').length;
+
+            document.getElementById('stat-total').textContent = totalCount;
+            document.getElementById('stat-pending').textContent = pendingCount;
+            document.getElementById('stat-progress').textContent = progressCount;
+            document.getElementById('stat-completed').textContent = completedCount;
+
+            const rate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+            document.getElementById('completion-bar').style.width = `${rate}%`;
+            document.getElementById('completion-rate').textContent = `${rate}%`;
+
+            const deviceFilter = document.getElementById('deviceFilter').value;
+            const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            let filtered = issues.filter(item => {
+                const matchStatus = currentFilter === 'all' || item.status === currentFilter;
+                const matchDevice = deviceFilter === 'all' || item.deviceType === deviceFilter;
+                const matchKeyword = !keyword || 
+                    (item.department && item.department.toLowerCase().includes(keyword)) ||
+                    (item.teacherName && item.teacherName.toLowerCase().includes(keyword)) ||
+                    (item.deviceNumber && item.deviceNumber.toLowerCase().includes(keyword)) ||
+                    (item.description && item.description.toLowerCase().includes(keyword));
+                return matchStatus && matchDevice && matchKeyword;
+            });
+
+            // 정렬 처리
+            if (sortOrder === 'oldest') {
+                filtered.sort((a, b) => a.date.localeCompare(b.date) || (a.createdAt || 0) - (b.createdAt || 0));
+            } else if (sortOrder === 'urgent') {
+                const priority = { pending: 1, in_progress: 2, completed: 3 };
+                filtered.sort((a, b) => priority[a.status] - priority[b.status] || b.date.localeCompare(a.date));
+            } else {
+                filtered.sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+            }
+
+            document.getElementById('list-count').textContent = `표시된 내역: ${filtered.length}건`;
+
+            const listContainer = document.getElementById('issue-list');
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                            <i data-lucide="inbox" class="w-6 h-6"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">표시할 불편사항 내역이 없습니다.</p>
+                        <p class="text-xs text-slate-400 mt-1">좌측(또는 하단)에서 새로운 기기 불편사항을 기록해 보세요.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            listContainer.innerHTML = filtered.map(item => {
+                const cfg = getStatusConfig(item.status);
+                const isCompleted = item.status === 'completed';
+
+                return `
+                    <div class="${cfg.cardBg} rounded-2xl border border-slate-200 border-l-4 ${cfg.borderLeft} p-4 sm:p-5 shadow-xs transition-all-200 hover:shadow-md">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <!-- 좌측: 상태 배지 및 기본 정보 -->
+                            <div class="space-y-2 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-bold rounded-full border ${cfg.badgeBg}">
+                                        <span class="w-1.5 h-1.5 rounded-full ${cfg.dotColor}"></span>
+                                        ${cfg.label}
+                                    </span>
+                                    <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                        ${escapeHTML(item.date)}
+                                    </span>
+                                    <span class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+                                        ${escapeHTML(item.department)} · ${escapeHTML(item.teacherName)} 선생님
+                                    </span>
+                                    <span class="text-xs font-medium text-slate-600 border border-slate-200 px-2 py-0.5 rounded-lg">
+                                        ${escapeHTML(item.deviceType)}${item.deviceNumber ? ` (${escapeHTML(item.deviceNumber)})` : ''}
+                                    </span>
+                                </div>
+
+                                <p class="text-sm sm:text-base font-medium ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-800'} leading-relaxed pt-1">
+                                    ${escapeHTML(item.description)}
+                                </p>
+
+                                ${item.repairNote ? `
+                                    <div class="mt-2 p-2.5 bg-emerald-50 border border-emerald-200/80 rounded-xl flex items-start gap-2 text-xs text-emerald-800">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+                                        <div>
+                                            <span class="font-bold">조치 결과:</span> ${escapeHTML(item.repairNote)}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <!-- 우측: 원클릭 상태 변경 버튼 + 수정/삭제 -->
+                            <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100 no-print shrink-0">
+                                <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+                                    <button onclick="changeStatus('${item.id}', 'pending')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all-200 ${item.status === 'pending' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-500 hover:text-rose-600'}">대기</button>
+                                    <button onclick="changeStatus('${item.id}', 'in_progress')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all-200 ${item.status === 'in_progress' ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-500 hover:text-amber-600'}">수리중</button>
+                                    <button onclick="changeStatus('${item.id}', 'completed')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all-200 ${item.status === 'completed' ? 'bg-emerald-600 text-white shadow-xs' : 'text-slate-500 hover:text-emerald-600'}">완료</button>
+                                </div>
+
+                                <div class="flex items-center gap-1">
+                                    <button onclick="openEditModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all-200" title="내용 수정 및 수리 조치 메모">
+                                        <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                    </button>
+                                    <button onclick="openDeleteModal('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all-200" title="삭제">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+        window.renderIssues = renderIssues;
+
+        // ==========================================
+        // 3. 백업(JSON), 엑셀(CSV), 인쇄 및 일괄 관리 기능
+        // ==========================================
+        window.printReport = function() {
+            document.getElementById('print-date-info').textContent = `출력 일자: ${new Date().toLocaleDateString('ko-KR')} | 총 ${issues.length}건 (미수리 ${issues.filter(i => i.status === 'pending').length}건 / 수리중 ${issues.filter(i => i.status === 'in_progress').length}건 / 완료 ${issues.filter(i => i.status === 'completed').length}건)`;
+            window.print();
+        };
+
+        window.exportToCSV = function() {
+            if (issues.length === 0) {
+                showToast('내보낼 데이터가 없습니다.');
+                return;
+            }
+            const statusLabels = { pending: '접수대기', in_progress: '수리중', completed: '수리완료' };
+            const headers = ['접수날짜', '부서/학년반', '교사명', '기기종류', '관리번호', '불편증상', '수리상태', '조치결과메모'];
+            const rows = issues.map(i => [
+                i.date,
+                i.department,
+                i.teacherName,
+                i.deviceType,
+                i.deviceNumber || '',
+                i.description,
+                statusLabels[i.status] || i.status,
+                i.repairNote || ''
+            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(','));
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `학교_스마트기기_수리현황_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+            showToast('엑셀(CSV) 파일이 저장되었습니다.');
+        };
+
+        window.exportJSON = function() {
+            const blob = new Blob([JSON.stringify(issues, null, 2)], { type: 'application/json' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `기기수리_백업데이터_${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+            showToast('백업 파일(.json)이 저장되었습니다.');
+        };
+
+        window.importJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file || !currentUser || !db) return;
+
+            const reader = new FileReader();
+            reader.onload = async function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (Array.isArray(imported)) {
+                        let addedCount = 0;
+                        for (const item of imported) {
+                            if (item.date && item.teacherName && item.description) {
+                                await addDoc(getIssuesCollection(), {
+                                    date: item.date,
+                                    deviceType: item.deviceType || '패드(태블릿)',
+                                    department: item.department || '',
+                                    teacherName: item.teacherName,
+                                    deviceNumber: item.deviceNumber || '',
+                                    description: item.description,
+                                    repairNote: item.repairNote || '',
+                                    status: item.status || 'pending',
+                                    createdAt: item.createdAt || Date.now()
+                                });
+                                addedCount++;
+                            }
+                        }
+                        closeModal('data-modal');
+                        showToast(`새로운 내역 ${addedCount}건을 공유 서버에 일괄 등록했습니다.`);
+                    } else {
+                        showToast('올바른 백업 파일 형식이 아닙니다.');
+                    }
+                } catch (err) {
+                    showToast('파일을 읽는 중 오류가 발생했습니다.');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        };
+
+        window.clearCompletedIssues = async function() {
+            if (!currentUser || !db) return;
+            const completedItems = issues.filter(i => i.status === 'completed');
+            if (completedItems.length === 0) {
+                showToast('삭제할 수리완료 내역이 없습니다.');
+                return;
+            }
+            try {
+                await Promise.all(completedItems.map(item => deleteDoc(getIssueDoc(item.id))));
+                closeModal('data-modal');
+                showToast(`수리완료 내역 ${completedItems.length}건이 정리되었습니다.`);
+            } catch (err) {
+                showToast('정리 중 오류가 발생했습니다.');
+            }
+        };
+
+        window.clearAllIssues = async function() {
+            if (!currentUser || !db) return;
+            if (issues.length === 0) {
+                showToast('초기화할 데이터가 없습니다.');
+                return;
+            }
+            try {
+                await Promise.all(issues.map(item => deleteDoc(getIssueDoc(item.id))));
+                closeModal('data-modal');
+                showToast('모든 공유 데이터가 초기화되었습니다.');
+            } catch (err) {
+                showToast('초기화 중 오류가 발생했습니다.');
+            }
+        };
+
+        // ==========================================
+        // 4. 유틸리티 및 모달 제어
+        // ==========================================
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag]));
+        }
+
+        window.scrollToSection = function(id) {
+            const el = document.getElementById(id);
+            if (el) {
+                const y = el.getBoundingClientRect().top + window.scrollY - 80;
+                window.scrollTo({ top: y, behavior: 'smooth' });
+            }
+        };
+
+        window.openModal = function(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        window.closeModal = function(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.openDataModal = function() { openModal('data-modal'); };
+
+        window.openDeleteModal = function(id) {
+            deleteTargetId = id;
+            openModal('delete-modal');
+        };
+
+        document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+            if (deleteTargetId && currentUser && db) {
+                try {
+                    await deleteDoc(getIssueDoc(deleteTargetId));
+                    showToast('기록이 삭제되었습니다.');
+                    closeModal('delete-modal');
+                } catch (err) {
+                    showToast('삭제 중 오류가 발생했습니다.');
+                }
+            }
+        });
+
+        window.handleInstallClick = handleInstallClick;
+        window.downloadStandaloneApp = downloadStandaloneApp;
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
